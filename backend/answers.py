@@ -90,8 +90,12 @@ def validate(payload):
         if q["required"] and key not in result:
             raise ValueError(f"{key}: обязательный вопрос")
 
-    car = car_code(payload.get("car") if isinstance(payload.get("car"), str) else "")
-    if not car:
+    # без кода (вход с главной) — вагон не указан; неизвестный код не принимаем
+    raw_car = payload.get("car") or ""
+    if not isinstance(raw_car, str):
+        raise ValueError("неверный код вагона")
+    car = car_code(raw_car)
+    if raw_car.strip() and not car:
         raise ValueError("неизвестный код вагона")
     return car, lang, result
 

@@ -99,17 +99,26 @@ class ApiTest(unittest.TestCase):
             self.assertIn(b"/opros/static/assets/", body)
 
     def test_unknown_car_code(self):
-        for path in ("/opros/ZZZZ", "/opros/e9q3/x"):
-            self.assertEqual(call(path)[0], 404, path)
+        # страница отдаётся (главная подскажет, что кода нет), анкета с таким кодом — нет
+        for path in ("/opros/ZZZZ", "/ZZZZ"):
+            self.assertEqual(call(path)[0], 200, path)
+        self.assertIsNone(json.loads(call("/opros/api/survey?code=ZZZZ")[1])["car"])
+        self.assertEqual(call("/opros/e9q3/x")[0], 404)
         self.assertEqual(call("/opros/api/answers", {"car": "ZZZZ", "lang": "ru", "answers": GOOD})[0], 400)
-        self.assertEqual(call("/opros/api/answers", {"lang": "ru", "answers": GOOD})[0], 400)
+
+    def test_answers_without_code(self):
+        """Вход с главной без таблички: анкета принимается, вагон не указан."""
+        self.assertEqual(call("/opros/api/answers", {"lang": "ru", "answers": GOOD})[0], 201)
+        self.assertEqual(call("/opros/api/answers", {"car": "", "lang": "ru", "answers": GOOD})[0], 201)
 
     def test_seat_as_number(self):
         self.assertEqual(send({**GOOD, "seat": 12})[0], 201)
         self.assertEqual(send({**GOOD, "seat": 0})[0], 400)
 
-    def test_no_form_without_code(self):
+    def test_home_and_form_without_code(self):
         for path in ("/", "/opros", "/opros/", "/OPROS"):
+            self.assertEqual(call(path)[0], 200, path)
+        for path in ("/something", "/opros/admin/x", "/abc/def"):
             self.assertEqual(call(path)[0], 404, path)
 
     def test_admin_address(self):
@@ -122,7 +131,6 @@ class ApiTest(unittest.TestCase):
         for code in CARS:
             for path in (f"/{code}", f"/{code.lower()}/"):
                 self.assertEqual(call(path)[0], 200, path)
-        self.assertEqual(call("/ZZZZ")[0], 404)
 
     def test_no_external_services(self):
         """Страницы не обращаются к сторонним сервисам."""
@@ -133,8 +141,10 @@ class ApiTest(unittest.TestCase):
             self.assertNotRegex(file.read_text(encoding="utf-8"), r"https?://", file.name)
         call("/opros/e9q3")
         self.assertIn("default-src 'self'", call.headers["Content-Security-Policy"])
-        for path in ("/docs", "/redoc", "/openapi.json"):  # документация FastAPI тянет чужие файлы
+        # документация FastAPI тянет чужие файлы; /docs похож на код вагона и получает главную
+        for path in ("/redoc", "/openapi.json"):
             self.assertEqual(call(path)[0], 404, path)
+        self.assertNotIn(b"swagger", call("/docs")[1].lower())
 
     def test_kazakh_export(self):
         self.assertEqual(send({**GOOD, "temp": 0})[0], 201)

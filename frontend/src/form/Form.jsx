@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import logo from "../assets/logo-ktz.png";
+import Home from "../home/Home.jsx";
 import LangSwitch from "../LangSwitch.jsx";
 import { LANGS, TEXT } from "./text.js";
 
@@ -106,6 +107,8 @@ export default function Form() {
   if (offline) return <main className="wrap"><p>Байланыс жоқ, бетті жаңартыңыз. · Нет связи, обновите страницу. · No connection, refresh the page.</p></main>;
   if (!info) return null;
   const { survey, car, today, minDate } = info;
+  // код в адресе есть, но такого вагона нет — главная с подсказкой
+  if (code && !car) return <Home notFound={code} />;
   const setLang = (value) => setState((s) => ({ ...s, lang: value }));
 
   if (sent) {

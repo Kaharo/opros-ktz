@@ -189,9 +189,12 @@ app.mount(ASSETS_URL, StaticFiles(directory=DIST / "assets", check_dir=False), n
 def form_page(path: str):
     if re.fullmatch(r"opros/admin/?", path, re.I):
         return RedirectResponse("/results", 302)
-    # анкета открывается только по настоящему коду вагона: /J22P или /opros/J22P
-    code = re.sub(r"^opros/", "", path.removesuffix("/"), flags=re.I)
-    if "/" not in code and answers.car_code(code):
+    # главная (/), анкета без кода (/opros) и по коду вагона (/J22P, /opros/J22P);
+    # неизвестный код тоже получает страницу: там главная подскажет, что кода нет
+    rest = path.removesuffix("/")
+    if rest == "" or re.fullmatch(r"opros", rest, re.I):
+        return page()
+    if re.fullmatch(r"(opros/)?[A-Za-z0-9]{4}", rest, re.I):
         return page()
     return PlainTextResponse("Не найдено", 404)
 
