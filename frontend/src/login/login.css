@@ -1,0 +1,23 @@
+/* экран входа — кадр «Вход» из макета */
+html.login-page { background: #f5f8fa; }
+.login-page body::before { display: none; }
+.login { display: flex; flex-direction: column; min-height: 100vh; padding: 24px 16px 16px; }
+.login-card .langs { width: max-content; margin: -20px -20px 4px auto; }
+.login-card { width: 100%; max-width: 420px; margin: auto; padding: 36px 36px 32px; background: #fff; border-radius: 16px; text-align: center; }
+.emblem { width: 44px; height: 44px; object-fit: cover; object-position: right center; }
+.app-name { margin: 8px 0 0; font-size: 16px; font-weight: 600; }
+.login-card h1 { margin: 24px 0 20px; font-size: 18px; }
+.login-card form { text-align: left; }
+.login-card label { display: block; margin-bottom: 6px; font-size: 13px; }
+.login-card input { width: 100%; height: 42px; font: inherit; color: inherit; background: #fff; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; }
+.input-group { display: flex; margin-bottom: 14px; }
+.input-group input { border-radius: 8px 0 0 8px; }
+.input-group span { display: flex; align-items: center; padding: 0 12px; font-size: 13px; color: var(--muted); background: #f5f8fa; border: 1px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; }
+.password { position: relative; }
+.password input { padding-right: 44px; }
+.eye { position: absolute; top: 1px; right: 1px; width: 40px; min-height: 40px; padding: 0; border: 0; background: none; color: var(--soft); }
+.eye[aria-pressed=true] { color: var(--primary); }
+.login-card .langs button { min-height: 28px; }
+.login-card .primary { width: 100%; gap: 8px; margin-top: 16px; border-radius: 8px; }
+.login-card svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 440px) { .login-card { padding: 28px 20px; } }

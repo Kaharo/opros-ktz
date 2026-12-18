@@ -1,0 +1,227 @@
+"""Проверки против настоящего сервера на временной базе.
+
+    uv run --with-requirements backend/requirements.txt python -m unittest discover -s backend/tests
+
+С DATABASE_URL проверки идут на Postgres (база должна быть пустой и временной).
+
+Перед этим интерфейс должен быть собран (frontend/dist), см. README.md.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+BACKEND = Path(__file__).resolve().parent.parent
+PORT = 8765
+TODAY = datetime.now(timezone(timedelta(hours=5))).date().isoformat()
+GOOD = {"route": 0, "date": TODAY, "seat": "12"}
+CARS = json.loads((BACKEND / "cars.json").read_text(encoding="utf-8"))
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+opener = urllib.request.build_opener(NoRedirect)
+
+
+def call(path, data=None, content_type="application/json", cookie="", client="10.0.0.1"):
+    request = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}")
+    request.add_header("Cookie", cookie)
+    request.add_header("X-Real-IP", client)
+    if data is not None:
+        request.data = json.dumps(data).encode()
+        request.add_header("Content-Type", content_type)
+    try:
+        with opener.open(request) as response:
+            call.headers = response.headers
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        with error:
+            call.headers = error.headers
+            return error.code, error.read()
+
+
+def log_in(password="test-only", login="admin", **extra):
+    status = call("/login", {"login": login, "password": password}, **extra)[0]
+    return status, (call.headers.get("Set-Cookie") or "").split(";")[0]
+
+
+def send(answers, **extra):
+    return call("/opros/api/answers", {"car": "e9q3", "lang": "ru", "answers": answers}, **extra)
+
+
+class ApiTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Windows отпускает файл журнала чуть позже остановки сервера — это не ошибка проверки
+        cls.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        env = dict(os.environ, PORT=str(PORT), HOST="127.0.0.1",
+                   DB_PATH=str(Path(cls.tmp.name) / "test.db"), RESULTS_PASSWORD="test-only", RESULTS_LOGIN="admin",
+                   TRUST_PROXY="1")
+        cls.log = Path(cls.tmp.name) / "server.log"
+        with cls.log.open("wb") as log:
+            cls.server = subprocess.Popen([sys.executable, str(BACKEND / "server.py")], env=env,
+                                          stdout=log, stderr=subprocess.STDOUT)
+        for _ in range(150):
+            try:
+                call("/health")
+                return
+            except OSError:
+                time.sleep(0.1)
+        cls.server.kill()
+        raise RuntimeError("сервер не поднялся")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.kill()
+        cls.server.wait()
+        cls.tmp.cleanup()
+
+    def test_all_car_codes_any_case(self):
+        for code in CARS:
+            body = call(f"/opros/api/survey?code={code.lower()}")[1]
+            self.assertEqual(json.loads(body)["car"], code)
+
+    def test_form_opens_at_any_spelling(self):
+        for path in ("/OPROS/e9q3", "/opros/e9q3/"):
+            status, body = call(path)
+            self.assertEqual(status, 200, path)
+            self.assertIn(b"/opros/static/assets/", body)
+
+    def test_unknown_car_code(self):
+        for path in ("/opros/ZZZZ", "/opros/e9q3/x"):
+            self.assertEqual(call(path)[0], 404, path)
+        self.assertEqual(call("/opros/api/answers", {"car": "ZZZZ", "lang": "ru", "answers": GOOD})[0], 400)
+        self.assertEqual(call("/opros/api/answers", {"lang": "ru", "answers": GOOD})[0], 400)
+
+    def test_seat_as_number(self):
+        self.assertEqual(send({**GOOD, "seat": 12})[0], 201)
+        self.assertEqual(send({**GOOD, "seat": 0})[0], 400)
+
+    def test_no_form_without_code(self):
+        for path in ("/", "/opros", "/opros/", "/OPROS"):
+            self.assertEqual(call(path)[0], 404, path)
+
+    def test_admin_address(self):
+        for path in ("/opros/admin", "/OPROS/Admin/"):
+            self.assertEqual(call(path)[0], 302, path)
+            self.assertEqual(call.headers["Location"], "/results")
+
+    def test_short_car_address(self):
+        """Будущий адрес вида opros.railways.kz/J22P."""
+        for code in CARS:
+            for path in (f"/{code}", f"/{code.lower()}/"):
+                self.assertEqual(call(path)[0], 200, path)
+        self.assertEqual(call("/ZZZZ")[0], 404)
+
+    def test_no_external_services(self):
+        """Страницы не обращаются к сторонним сервисам."""
+        frontend = BACKEND.parent / "frontend"
+        sources = [frontend / "index.html", frontend / "dist" / "index.html",
+                   *(f for f in (frontend / "src").rglob("*") if f.suffix in (".js", ".jsx", ".css"))]
+        for file in sources:
+            self.assertNotRegex(file.read_text(encoding="utf-8"), r"https?://", file.name)
+        call("/opros/e9q3")
+        self.assertIn("default-src 'self'", call.headers["Content-Security-Policy"])
+        for path in ("/docs", "/redoc", "/openapi.json"):  # документация FastAPI тянет чужие файлы
+            self.assertEqual(call(path)[0], 404, path)
+
+    def test_kazakh_export(self):
+        self.assertEqual(send({**GOOD, "temp": 0})[0], 201)
+        csv = call("/results.csv?ui=kk", cookie=log_in()[1])[1].decode("utf-8-sig")
+        for part in ("Алынды (Астана)", "Вагондағы температура қандай болды?", "Суық"):
+            self.assertIn(part, csv)
+
+    def test_built_files_are_served_with_right_types(self):
+        page = call("/opros/e9q3")[1].decode()
+        script = re.search(r'src="(/opros/static/assets/[^"]+\.js)"', page).group(1)
+        self.assertEqual(call(script)[0], 200)
+        self.assertTrue(call.headers["Content-Type"].startswith("text/javascript"))
+        self.assertIn("immutable", call.headers["Cache-Control"])
+        self.assertEqual(call("/opros/static/assets/no-such.js")[0], 404)
+
+    def test_visitor_requests_are_not_logged(self):
+        call("/opros/e9q3")
+        self.assertNotIn("HTTP/1.1", self.log.read_text(encoding="utf-8", errors="replace"))
+
+    def test_english(self):
+        survey = json.loads(call("/opros/api/survey")[1])["survey"]
+        for section in survey["sections"]:
+            for q in section["questions"]:
+                self.assertTrue(q["title"]["en"], q["key"])
+                self.assertTrue(all(o["en"] for o in q["options"]), q["key"])
+        payload = {"car": "e9q3", "lang": "en", "answers": {**GOOD, "temp": 0, "comment": "Too cold"}}
+        self.assertEqual(call("/opros/api/answers", payload)[0], 201)
+        csv = call("/results.csv?ui=en", cookie=log_in()[1])[1].decode("utf-8-sig")
+        for part in ("Received (Astana)", "What was the temperature in the car?", "Cold", "Too cold"):
+            self.assertIn(part, csv)
+
+    def test_trip_date_limits_match_the_form(self):
+        info = json.loads(call("/opros/api/survey")[1])
+        self.assertEqual(send({**GOOD, "date": info["minDate"]})[0], 201)
+        self.assertEqual(send({**GOOD, "date": "2026-01-10"})[0], 400)
+
+    def test_invalid_answers_rejected(self):
+        for bad in ({"date": TODAY, "seat": "1"}, {**GOOD, "seat": "ab"}, {**GOOD, "date": "2030-01-01"},
+                    {**GOOD, "temp": 9}, {**GOOD, "temp": True}):
+            self.assertEqual(send(bad)[0], 400, bad)
+        self.assertEqual(send(GOOD, content_type="text/plain")[0], 415)
+        self.assertEqual(send({**GOOD, "comment": "x" * 30000})[0], 413)
+
+    def test_answers_saved_and_exported(self):
+        full = {**GOOD, "temp": 0, "cold": [1, -1], "cold_other": "=1+1", "toilet": 0,
+                "toilet_what": [0], "comment": "Тест ҚТЖ"}
+        self.assertEqual(send(full)[0], 201)
+        cookie = log_in()[1]
+        items = json.loads(call("/api/results?car=E9Q3", cookie=cookie)[1])["items"]
+        self.assertNotIn("toilet_what", items[0]["answers"])  # скрытый вопрос не сохраняется
+        csv = call("/results.csv", cookie=cookie)[1].decode("utf-8-sig")
+        self.assertIn("Тест ҚТЖ", csv)
+        self.assertIn("Другое: =1+1", csv)
+
+    def test_period_filter(self):
+        self.assertEqual(send(GOOD)[0], 201)
+        cookie = log_in()[1]
+        count = lambda query: len(json.loads(call("/api/results" + query, cookie=cookie)[1])["items"])
+        self.assertGreater(count(f"?from={TODAY}&to={TODAY}"), 0)
+        self.assertEqual(count("?to=2000-01-01"), 0)
+
+    def test_private_things_stay_private(self):
+        for path in ("/api/results", "/results.csv"):
+            self.assertEqual(call(path)[0], 401, path)
+            self.assertEqual(call(path, cookie="opros_session=made-up")[0], 401, path)
+        self.assertEqual(call("/results")[0], 302)
+        self.assertEqual(call.headers["Location"], "/login")
+        for path in ("/opros/static/../server.py", "/server.py", "/backend/data/opros.db"):
+            self.assertEqual(call(path)[0], 404, path)
+
+    def test_login_and_logout(self):
+        self.assertEqual(call("/login")[0], 200)
+        self.assertEqual(log_in("wrong")[0], 401)
+        self.assertEqual(log_in(login="root")[0], 401)
+        status, cookie = log_in(login="Admin@railways.kz")
+        self.assertEqual(status, 200)
+        self.assertIn("HttpOnly", call.headers["Set-Cookie"])
+        self.assertEqual(call("/results", cookie=cookie)[0], 200)
+        self.assertEqual(call("/logout", {}, cookie=cookie)[0], 200)
+        self.assertEqual(call("/api/results", cookie=cookie)[0], 401)
+
+    def test_password_guessing_is_blocked(self):
+        for _ in range(5):
+            self.assertEqual(log_in("wrong", client="10.9.9.9")[0], 401)
+        self.assertEqual(log_in(client="10.9.9.9")[0], 429)  # даже с верным паролем
+        self.assertEqual(log_in(client="10.0.0.2")[0], 200)
+
+
+if __name__ == "__main__":
+    unittest.main()

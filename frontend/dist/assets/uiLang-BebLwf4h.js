@@ -1,0 +1,1 @@
+import{i as e}from"./index-C7UHxeRz.js";var t=e(),n=`opros-ui`,r=[[`kk`,`Қаз`],[`ru`,`Рус`],[`en`,`Eng`]];function i(){let[e,i]=t.useState(()=>{try{let e=localStorage.getItem(n);return r.some(([t])=>t===e)?e:`ru`}catch{return`ru`}});return t.useEffect(()=>{document.documentElement.lang=e;try{localStorage.setItem(n,e)}catch{}},[e]),[e,i]}export{i as n,r as t};

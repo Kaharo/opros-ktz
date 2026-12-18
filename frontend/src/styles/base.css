@@ -1,0 +1,87 @@
+/* Стиль по макету Figma «ktz», раздел TrafficSafetyKTZ (светлая тема). */
+
+:root {
+  --navy: #17324d; --muted: #51677a; --soft: #728797;
+  --primary: #129cc9; --link: #007ead; --accent: #00a8d8; --gold: #a8870b;
+  --line: #d9e4ea; --line-soft: #e7eef2; --tint: #e8f6fb;
+  --card-shadow: 0 10px 30px rgb(23 50 77 / 8%);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { min-height: 100%; background: linear-gradient(#d2e7f4 0, #e4f0f8 28%, #eef6fa 50%, #e3f0f8 100%); }
+body { margin: 0; min-height: 100vh; font: 500 15px/1.5 'Onest Variable', system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--navy); }
+/* степь и поезд прижаты к низу экрана, верх картинки растворяется в фоне */
+body::before {
+  content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; pointer-events: none;
+  height: calc(max(100vw, 700px) * 400 / 1609);
+  background: url("../assets/landscape.jpg") right bottom / max(100vw, 700px) auto no-repeat;
+  -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%);
+}
+
+header { background: rgb(255 255 255 / 94%); border-bottom: 1px solid var(--line-soft); }
+.wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+main.wrap { padding-bottom: 180px; }
+header .wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding-block: 10px; }
+.logo { height: 28px; width: auto; display: block; }
+.test { font-size: 10px; font-weight: 800; letter-spacing: .06em; color: var(--gold); background: #fbf4da; border-radius: 999px; padding: 3px 9px; }
+.langs { display: flex; gap: 2px; margin-left: auto; padding: 3px; background: var(--tint); border-radius: 10px; }
+.langs button { min-height: 28px; padding: 2px 10px; font-size: 12px; background: transparent; border: 0; border-radius: 8px; }
+.langs button[aria-pressed=true] { background: #fff; box-shadow: 0 2px 6px rgb(23 50 77 / 10%); }
+
+h1 { font-size: 24px; line-height: 1.25; margin: 12px 0 8px; }
+h2 { font-size: 30px; line-height: 1.2; margin: 14px 0 14px; }
+.step { margin: 4px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--link); }
+progress { display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: #fff; appearance: none; }
+progress::-webkit-progress-bar { background: #fff; }
+progress::-webkit-progress-value { background: var(--primary); border-radius: 3px; }
+progress::-moz-progress-bar { background: var(--primary); }
+
+.card, .q {
+  background: rgb(255 255 255 / 88%); border: 1px solid rgb(255 255 255 / 95%); border-radius: 18px;
+  box-shadow: var(--card-shadow); backdrop-filter: blur(12px);
+}
+.q { padding: 18px 16px; margin: 0 0 12px; min-width: 0; }
+legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-size: 16px; font-weight: 700; }
+legend + * { clear: both; }
+.hint { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.option { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 10px 14px; margin-top: 8px; background: #fff; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.option:hover { border-color: var(--accent); }
+.option:has(input:checked) { border-color: var(--primary); background: var(--tint); }
+.option:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.option input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--primary); }
+
+input[type=text], input[type=date], textarea, select {
+  width: 100%; min-height: 44px; font: inherit; font-size: 16px; color: inherit; background: #fff;
+  padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px;
+}
+input:focus, textarea:focus, select:focus { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 3px rgb(18 156 201 / 18%); }
+.option input:focus { box-shadow: none; }
+textarea { resize: vertical; }
+.other { margin-top: 8px; }
+.error { color: #c0392b; margin: 8px 0 0; font-size: 13px; font-weight: 700; }
+.error:empty { display: none; }
+
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 24px;
+  font: inherit; font-weight: 700; color: var(--link); background: #fff; border: 1px solid var(--line);
+  border-radius: 14px; cursor: pointer; text-decoration: none;
+}
+button.primary { color: #fff; background: var(--primary); border-color: var(--primary); box-shadow: 0 8px 18px rgb(18 156 201 / 28%); }
+button:focus-visible, .button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+button:disabled { opacity: .5; }
+.nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.nav .primary { flex: 1; max-width: 240px; }
+
+/* первый экран и «спасибо» — карточка как на экране входа в макете */
+.welcome { max-width: 480px; margin: 20px auto 0; padding: 28px 22px; text-align: center; }
+.welcome .logo { height: 40px; max-width: 100%; object-fit: contain; margin: 0 auto 20px; }
+.welcome h1 { font-size: 20px; margin: 18px 0 6px; }
+.welcome p { margin: 0; font-size: 14px; color: var(--muted); }
+.choose { display: grid; gap: 8px; margin-top: 16px; position: sticky; bottom: 0; padding: 12px 0; background: #fff; border-radius: 14px; }
+.choose button { min-height: 48px; }
+.done { margin: 0; font-size: 20px; }
+.check { width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 50%; background: var(--tint); color: var(--primary); font-size: 30px; font-weight: 800; line-height: 64px; }
+footer { margin-top: 18px; text-align: center; font-size: 12px; color: var(--soft); }
+
+.card { padding: 18px; margin-bottom: 12px; }
+.card.welcome { padding: 28px 22px; }

@@ -1,0 +1,784 @@
+{
+ "title": {
+  "kk": "Stadler вагонындағы сапарыңызды бағалаңыз",
+  "ru": "Оцените поездку в вагоне Stadler",
+  "en": "Rate your trip in a Stadler car"
+ },
+ "intro": {
+  "kk": "Құрметті жолаушы!\nСапарыңызды және вагондағы жағдайды бағалап, барлық сұрақтарға жауап беруіңізді сұраймыз. ҚТЖ жолаушылардың жауаптарын күн сайын талдап, нәтижесі бойынша шешім қабылдайды.",
+  "ru": "Уважаемый пассажир!\nПросим вас оценить поездку и условия в вагоне, ответив на все вопросы. КТЖ ежедневно анализирует ответы пассажиров и по их итогам принимает решения.",
+  "en": "Dear passenger!\nPlease rate your trip and the conditions in the car by answering all the questions. KTZ reviews passengers’ answers every day and acts on the results."
+ },
+ "thanks": {
+  "kk": "Сапарыңыз туралы айтып бергеніңіз үшін рақмет!",
+  "ru": "Спасибо, что рассказали о поездке!",
+  "en": "Thank you for telling us about your trip!"
+ },
+ "sections": [
+  {
+   "title": {
+    "kk": "Сіздің сапарыңыз",
+    "ru": "Ваша поездка",
+    "en": "Your trip"
+   },
+   "questions": [
+    {
+     "key": "route",
+     "type": "radio",
+     "required": true,
+     "title": {
+      "kk": "Бағыт",
+      "ru": "Маршрут",
+      "en": "Route"
+     },
+     "hint": {
+      "kk": "Пойызыңыздың бағытын таңдаңыз.",
+      "ru": "Выберите направление движения вашего поезда.",
+      "en": "Choose the direction of your train."
+     },
+     "options": [
+      {
+       "kk": "Нұрлы жол — Алматы-2",
+       "ru": "Нурлы жол — Алматы-2",
+       "en": "Nurly Zhol — Almaty-2"
+      },
+      {
+       "kk": "Алматы-2 — Нұрлы жол",
+       "ru": "Алматы-2 — Нурлы жол",
+       "en": "Almaty-2 — Nurly Zhol"
+      },
+      {
+       "kk": "Нұрлы жол — Семей",
+       "ru": "Нурлы жол — Семей",
+       "en": "Nurly Zhol — Semey"
+      },
+      {
+       "kk": "Семей — Нұрлы жол",
+       "ru": "Семей — Нурлы жол",
+       "en": "Semey — Nurly Zhol"
+      },
+      {
+       "kk": "Нұрлы жол — Атырау",
+       "ru": "Нурлы жол — Атырау",
+       "en": "Nurly Zhol — Atyrau"
+      },
+      {
+       "kk": "Атырау — Нұрлы жол",
+       "ru": "Атырау — Нурлы жол",
+       "en": "Atyrau — Nurly Zhol"
+      }
+     ],
+     "other": false
+    },
+    {
+     "key": "date",
+     "type": "date",
+     "required": true,
+     "title": {
+      "kk": "Жөнелу күні",
+      "ru": "Дата отправления",
+      "en": "Departure date"
+     },
+     "hint": {
+      "kk": "Өз бекетіңізден жөнелу күнін билеттегідей көрсетіңіз.",
+      "ru": "Укажите дату отправления с вашей станции, как в билете.",
+      "en": "Enter the departure date from your station, as shown on the ticket."
+     },
+     "options": [],
+     "other": false
+    },
+    {
+     "key": "seat",
+     "type": "number",
+     "required": true,
+     "title": {
+      "kk": "Билет бойынша орныңыздың нөмірі",
+      "ru": "Номер вашего места по билету",
+      "en": "Your seat number on the ticket"
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [],
+     "other": false
+    }
+   ]
+  },
+  {
+   "title": {
+    "kk": "Температура",
+    "ru": "Температура",
+    "en": "Temperature"
+   },
+   "questions": [
+    {
+     "key": "temp",
+     "type": "radio",
+     "required": false,
+     "title": {
+      "kk": "Вагондағы температура қандай болды?",
+      "ru": "Какая была температура в вагоне?",
+      "en": "What was the temperature in the car?"
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [
+      {
+       "kk": "Суық",
+       "ru": "Холодно",
+       "en": "Cold"
+      },
+      {
+       "kk": "Салқын",
+       "ru": "Прохладно",
+       "en": "Cool"
+      },
+      {
+       "kk": "Жайлы",
+       "ru": "Комфортно",
+       "en": "Comfortable"
+      },
+      {
+       "kk": "Ыстық",
+       "ru": "Жарко",
+       "en": "Hot"
+      }
+     ],
+     "other": false
+    },
+    {
+     "key": "cold",
+     "type": "checkbox",
+     "required": false,
+     "title": {
+      "kk": "Суық қайдан болды?",
+      "ru": "Откуда шёл холод?",
+      "en": "Where was the cold coming from?"
+     },
+     "hint": {
+      "kk": "Бірнеше нұсқаны таңдауға болады. «Басқа» жолына өз жауабыңызды жаза аласыз.",
+      "ru": "Можно выбрать несколько вариантов. В поле «Другое» можно написать свой ответ.",
+      "en": "You can choose several options. Use “Other” to write your own answer."
+     },
+     "options": [
+      {
+       "kk": "Терезеден үрлеп тұрды",
+       "ru": "Дуло из окна",
+       "en": "Draught from the window"
+      },
+      {
+       "kk": "Желдеткіштен суық ауа шықты",
+       "ru": "Из вентиляции шёл холодный воздух",
+       "en": "Cold air from the ventilation"
+      },
+      {
+       "kk": "Еден суық болды",
+       "ru": "Был холодный пол",
+       "en": "The floor was cold"
+      },
+      {
+       "kk": "Есік немесе тамбур жақта суық болды",
+       "ru": "Было холодно у дверей или тамбура",
+       "en": "Cold near the doors or vestibule"
+      },
+      {
+       "kk": "Бүкіл вагонда суық болды",
+       "ru": "Во всём вагоне было холодно",
+       "en": "The whole car was cold"
+      },
+      {
+       "kk": "Купедегі температураны реттеу көмектеспеді",
+       "ru": "Регулировка температуры в купе не помогала",
+       "en": "Adjusting the compartment temperature did not help"
+      }
+     ],
+     "other": true,
+     "showIf": {
+      "key": "temp",
+      "in": [
+       0,
+       1
+      ]
+     }
+    },
+    {
+     "key": "temp_change",
+     "type": "radio",
+     "required": false,
+     "title": {
+      "kk": "Сапар барысында температура қалай өзгерді?",
+      "ru": "Как менялась температура в пути?",
+      "en": "How did the temperature change during the trip?"
+     },
+     "hint": {
+      "kk": "«Басқа» жолына өз жауабыңызды жаза аласыз.",
+      "ru": "В поле «Другое» можно написать свой ответ.",
+      "en": "Use “Other” to write your own answer."
+     },
+     "options": [
+      {
+       "kk": "Өзгерген жоқ",
+       "ru": "Не менялась",
+       "en": "It did not change"
+      },
+      {
+       "kk": "Алдымен суық болды, кейін жылыды",
+       "ru": "Сначала было холодно, затем потеплело",
+       "en": "Cold at first, then warmer"
+      },
+      {
+       "kk": "Түнде суып кетті",
+       "ru": "Ночью стало холодно",
+       "en": "It got cold at night"
+      },
+      {
+       "kk": "Бірнеше рет өзгерді",
+       "ru": "Менялась несколько раз",
+       "en": "It changed several times"
+      }
+     ],
+     "other": true
+    }
+   ]
+  },
+  {
+   "title": {
+    "kk": "Дәретхана және су",
+    "ru": "Туалет и вода",
+    "en": "Toilet and water"
+   },
+   "questions": [
+    {
+     "key": "toilet",
+     "type": "radio",
+     "required": false,
+     "title": {
+      "kk": "Дәретхана қалай жұмыс істеді?",
+      "ru": "Как работал туалет?",
+      "en": "How did the toilet work?"
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [
+      {
+       "kk": "Ақаусыз",
+       "ru": "Исправно",
+       "en": "Worked properly"
+      },
+      {
+       "kk": "Үзілістер болды",
+       "ru": "Были перебои",
+       "en": "There were interruptions"
+      },
+      {
+       "kk": "Жұмыс істемеді",
+       "ru": "Не работал",
+       "en": "Did not work"
+      },
+      {
+       "kk": "Пайдаланған жоқпын",
+       "ru": "Не пользовался(ась)",
+       "en": "I did not use it"
+      }
+     ],
+     "other": false
+    },
+    {
+     "key": "toilet_what",
+     "type": "checkbox",
+     "required": false,
+     "title": {
+      "kk": "Нақты не болды?",
+      "ru": "Что именно произошло?",
+      "en": "What exactly happened?"
+     },
+     "hint": {
+      "kk": "Бірнеше нұсқаны таңдауға болады. «Басқа» жолына өз жауабыңызды жаза аласыз.",
+      "ru": "Можно выбрать несколько вариантов. В поле «Другое» можно написать свой ответ.",
+      "en": "You can choose several options. Use “Other” to write your own answer."
+     },
+     "options": [
+      {
+       "kk": "Бітеліп қалды",
+       "ru": "Был засор",
+       "en": "It was clogged"
+      },
+      {
+       "kk": "Шайғыш жұмыс істемеді",
+       "ru": "Не работал смыв",
+       "en": "The flush did not work"
+      },
+      {
+       "kk": "Су болмады",
+       "ru": "Не было воды",
+       "en": "There was no water"
+      },
+      {
+       "kk": "Дәретхана жабық болды",
+       "ru": "Туалет был закрыт",
+       "en": "The toilet was locked"
+      }
+     ],
+     "other": true,
+     "showIf": {
+      "key": "toilet",
+      "in": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "key": "sink",
+     "type": "radio",
+     "required": false,
+     "title": {
+      "kk": "Қол жуғышта су болды ма?",
+      "ru": "Была ли вода в умывальнике?",
+      "en": "Was there water at the washbasin?"
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [
+      {
+       "kk": "Иә, үнемі",
+       "ru": "Да, всегда",
+       "en": "Yes, always"
+      },
+      {
+       "kk": "Үзілістер болды",
+       "ru": "Были перебои",
+       "en": "There were interruptions"
+      },
+      {
+       "kk": "Су болмады",
+       "ru": "Воды не было",
+       "en": "There was no water"
+      },
+      {
+       "kk": "Пайдаланған жоқпын",
+       "ru": "Не пользовался(ась)",
+       "en": "I did not use it"
+      }
+     ],
+     "other": false
+    },
+    {
+     "key": "boiled",
+     "type": "radio",
+     "required": false,
+     "title": {
+      "kk": "Вагонда қайнаған су болды ма?",
+      "ru": "Был ли в вагоне кипяток?",
+      "en": "Was boiling water available in the car?"
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [
+      {
+       "kk": "Иә, үнемі",
+       "ru": "Да, всегда",
+       "en": "Yes, always"
+      },
+      {
+       "kk": "Үзілістер болды",
+       "ru": "Были перебои",
+       "en": "There were interruptions"
+      },
+      {
+       "kk": "Қайнаған су болмады",
+       "ru": "Кипятка не было",
+       "en": "There was no boiling water"
+      },
+      {
+       "kk": "Пайдаланған жоқпын",
+       "ru": "Не пользовался(ась)",
+       "en": "I did not use it"
+      }
+     ],
+     "other": false
+    }
+   ]
+  },
+  {
+   "title": {
+    "kk": "Вагондағы жағдай",
+    "ru": "Условия в вагоне",
+    "en": "Conditions in the car"
+   },
+   "questions": [
+    {
+     "key": "bed",
+     "type": "radio",
+     "required": false,
+     "title": {
+      "kk": "Ұйықтайтын орын қаншалықты ыңғайлы болды?",
+      "ru": "Насколько удобным было спальное место?",
+      "en": "How comfortable was your berth?"
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [
+      {
+       "kk": "1 — мүлдем ыңғайсыз",
+       "ru": "1 — очень неудобно",
+       "en": "1 — very uncomfortable"
+      },
+      {
+       "kk": "2",
+       "ru": "2",
+       "en": "2"
+      },
+      {
+       "kk": "3",
+       "ru": "3",
+       "en": "3"
+      },
+      {
+       "kk": "4",
+       "ru": "4",
+       "en": "4"
+      },
+      {
+       "kk": "5 — өте ыңғайлы",
+       "ru": "5 — очень удобно",
+       "en": "5 — very comfortable"
+      },
+      {
+       "kk": "Пайдаланған жоқпын",
+       "ru": "Не пользовался(ась)",
+       "en": "I did not use it"
+      }
+     ],
+     "other": false
+    },
+    {
+     "key": "noise",
+     "type": "radio",
+     "required": false,
+     "title": {
+      "kk": "Шу мен діріл сізді мазалады ма?",
+      "ru": "Беспокоили ли вас шум и вибрация?",
+      "en": "Were you bothered by noise and vibration?"
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [
+      {
+       "kk": "Жоқ",
+       "ru": "Нет",
+       "en": "No"
+      },
+      {
+       "kk": "Сәл мазалады",
+       "ru": "Немного",
+       "en": "A little"
+      },
+      {
+       "kk": "Қатты мазалады",
+       "ru": "Сильно",
+       "en": "A lot"
+      }
+     ],
+     "other": false
+    },
+    {
+     "key": "clean",
+     "type": "radio",
+     "required": false,
+     "title": {
+      "kk": "Вагондағы тазалықты бағалаңыз.",
+      "ru": "Оцените чистоту в вагоне.",
+      "en": "Rate the cleanliness of the car."
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [
+      {
+       "kk": "Таза",
+       "ru": "Чисто",
+       "en": "Clean"
+      },
+      {
+       "kk": "Кей жерлері лас",
+       "ru": "Местами грязно",
+       "en": "Dirty in places"
+      },
+      {
+       "kk": "Бүкіл вагон лас",
+       "ru": "Грязно во всём вагоне",
+       "en": "Dirty throughout the car"
+      }
+     ],
+     "other": false
+    },
+    {
+     "key": "equip",
+     "type": "radio",
+     "required": false,
+     "title": {
+      "kk": "Сіз пайдаланған жабдық қалай жұмыс істеді?",
+      "ru": "Как работало оборудование, которым вы пользовались?",
+      "en": "How did the equipment you used work?"
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [
+      {
+       "kk": "Барлығы ақаусыз",
+       "ru": "Всё исправно",
+       "en": "Everything worked"
+      },
+      {
+       "kk": "Ақаулар болды",
+       "ru": "Были неисправности",
+       "en": "There were faults"
+      },
+      {
+       "kk": "Пайдаланған жоқпын",
+       "ru": "Не пользовался(ась)",
+       "en": "I did not use it"
+      }
+     ],
+     "other": false
+    },
+    {
+     "key": "equip_what",
+     "type": "checkbox",
+     "required": false,
+     "title": {
+      "kk": "Не жұмыс істемеді?",
+      "ru": "Что не работало?",
+      "en": "What did not work?"
+     },
+     "hint": {
+      "kk": "Бірнеше нұсқаны таңдауға болады. «Басқа» жолына өз жауабыңызды жаза аласыз.",
+      "ru": "Можно выбрать несколько вариантов. В поле «Другое» можно написать свой ответ.",
+      "en": "You can choose several options. Use “Other” to write your own answer."
+     },
+     "options": [
+      {
+       "kk": "Розеткалар немесе USB-зарядтау құрылғылары",
+       "ru": "Розетки или USB-зарядки",
+       "en": "Power sockets or USB chargers"
+      },
+      {
+       "kk": "Орындағы жарық",
+       "ru": "Освещение у места",
+       "en": "Light at the seat"
+      },
+      {
+       "kk": "Температураны басқару панелі",
+       "ru": "Панель управления температурой",
+       "en": "Temperature control panel"
+      },
+      {
+       "kk": "Жолсерікті шақыру түймесі",
+       "ru": "Кнопка вызова проводника",
+       "en": "Attendant call button"
+      },
+      {
+       "kk": "Есіктер",
+       "ru": "Двери",
+       "en": "Doors"
+      }
+     ],
+     "other": true,
+     "showIf": {
+      "key": "equip",
+      "in": [
+       1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "title": {
+    "kk": "Жолсерік",
+    "ru": "Проводник",
+    "en": "Car attendant"
+   },
+   "questions": [
+    {
+     "key": "conductor",
+     "type": "radio",
+     "required": false,
+     "title": {
+      "kk": "Жолсеріктің жұмысын бағалаңыз.",
+      "ru": "Оцените работу проводника.",
+      "en": "Rate the car attendant’s work."
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [
+      {
+       "kk": "1 — өте нашар",
+       "ru": "1 — очень плохо",
+       "en": "1 — very poor"
+      },
+      {
+       "kk": "2",
+       "ru": "2",
+       "en": "2"
+      },
+      {
+       "kk": "3",
+       "ru": "3",
+       "en": "3"
+      },
+      {
+       "kk": "4",
+       "ru": "4",
+       "en": "4"
+      },
+      {
+       "kk": "5 — өте жақсы",
+       "ru": "5 — отлично",
+       "en": "5 — excellent"
+      },
+      {
+       "kk": "Бағалай алмаймын",
+       "ru": "Не могу оценить",
+       "en": "I cannot rate"
+      }
+     ],
+     "other": false
+    },
+    {
+     "key": "conductor_what",
+     "type": "checkbox",
+     "required": false,
+     "title": {
+      "kk": "Сізге не ұнамады?",
+      "ru": "Что вас не устроило?",
+      "en": "What were you unhappy with?"
+     },
+     "hint": {
+      "kk": "Бірнеше нұсқаны таңдауға болады. «Басқа» жолына өз жауабыңызды жаза аласыз.",
+      "ru": "Можно выбрать несколько вариантов. В поле «Другое» можно написать свой ответ.",
+      "en": "You can choose several options. Use “Other” to write your own answer."
+     },
+     "options": [
+      {
+       "kk": "Жолсерік сыпайы болмады",
+       "ru": "Проводник был невежлив",
+       "en": "The attendant was impolite"
+      },
+      {
+       "kk": "Мәселені шешуге көмектеспеді",
+       "ru": "Не помог решить проблему",
+       "en": "Did not help solve a problem"
+      },
+      {
+       "kk": "Оны табу қиын болды",
+       "ru": "Его было трудно найти",
+       "en": "Was hard to find"
+      },
+      {
+       "kk": "Жолаушыларға ақпарат бермеді",
+       "ru": "Не информировал пассажиров",
+       "en": "Did not keep passengers informed"
+      }
+     ],
+     "other": true,
+     "showIf": {
+      "key": "conductor",
+      "in": [
+       0,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "title": {
+    "kk": "Жалпы әсер",
+    "ru": "Общее впечатление",
+    "en": "Overall impression"
+   },
+   "questions": [
+    {
+     "key": "overall",
+     "type": "radio",
+     "required": false,
+     "title": {
+      "kk": "Вагонның жалпы жағдайын бағалаңыз.",
+      "ru": "Оцените общее состояние вагона.",
+      "en": "Rate the overall condition of the car."
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [
+      {
+       "kk": "Жақсы",
+       "ru": "Хорошее",
+       "en": "Good"
+      },
+      {
+       "kk": "Орташа",
+       "ru": "Среднее",
+       "en": "Fair"
+      },
+      {
+       "kk": "Нашар",
+       "ru": "Плохое",
+       "en": "Poor"
+      }
+     ],
+     "other": false
+    },
+    {
+     "key": "comment",
+     "type": "text",
+     "required": false,
+     "title": {
+      "kk": "Сізге не ұнады және нені жақсартуға болады? Қалауыңыз бойынша.",
+      "ru": "Что вам понравилось и что можно улучшить? По желанию.",
+      "en": "What did you like and what could be better? Optional."
+     },
+     "hint": {
+      "kk": "",
+      "ru": "",
+      "en": ""
+     },
+     "options": [],
+     "other": false
+    }
+   ]
+  }
+ ]
+}

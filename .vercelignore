@@ -1,0 +1,10 @@
+# на Vercel не нужны: исходники собираются из frontend/src, базы и проверки — локальные
+**/node_modules
+**/__pycache__
+backend/data
+backend/tests
+backend/tools
+Dockerfile
+.dockerignore
+.env*
+*.db
