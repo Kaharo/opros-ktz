@@ -11,7 +11,8 @@ import { TEXT } from "./text.js";
 import Tooltip, { hideTip } from "./Tooltip.jsx";
 import "./results.css";
 
-const TABS = ["overview", "cars", "routes", "answers", "comments", "mail"];
+// вкладка «Рассылка» (mail) готова, но скрыта, пока почта не подключена: вернуть — добавить "mail" в список
+const TABS = ["overview", "cars", "routes", "answers", "comments"];
 const PERIODS = ["all", "1", "7", "30"];
 const NO_FILTERS = { from: "", to: "", route: "", car: "" };
 
