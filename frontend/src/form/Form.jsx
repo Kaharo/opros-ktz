@@ -10,6 +10,30 @@ const code = location.pathname.replace(/^\/opros(\/|$)/i, "/").split("/")[1] || 
 const empty = { lang: null, step: 0, answers: {}, code };
 
 const dayText = (iso) => iso.split("-").reverse().join(".");
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+// код отправки: сервер принимает одну анкету с ним один раз, повтор после обрыва связи не создаёт дубль
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+
+/* Запрос с повторами для слабой связи в поезде: каждая попытка ограничена по времени,
+   между попытками пауза растёт. Ответ 4xx не повторяем — он не изменится. */
+async function request(url, options = {}, tries = 4) {
+  let last;
+  for (let attempt = 0; attempt < tries; attempt++) {
+    if (attempt) await wait(1500 * 2 ** (attempt - 1));
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 20000);
+    try {
+      const response = await fetch(url, { ...options, signal: abort.signal });
+      if (response.ok || (response.status < 500 && response.status !== 408 && response.status !== 429)) return response;
+      last = new Error(response.status);
+    } catch (error) {
+      last = new TypeError(error.message); // нет связи или истекло время
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw last;
+}
 const visible = (q, answers) => !q.showIf || q.showIf.in.includes(answers[q.showIf.key]);
 
 function loadDraft() {
@@ -81,7 +105,7 @@ export default function Form() {
   const t = TEXT[lang || "ru"];
 
   useEffect(() => {
-    fetch("/opros/api/survey?code=" + encodeURIComponent(code))
+    request("/opros/api/survey?code=" + encodeURIComponent(code), {}, 3)
       .then((response) => response.json())
       .then(setInfo)
       .catch(() => setOffline(true));
@@ -107,8 +131,8 @@ export default function Form() {
   if (offline) return <main className="wrap"><p>Байланыс жоқ, бетті жаңартыңыз. · Нет связи, обновите страницу. · No connection, refresh the page.</p></main>;
   if (!info) return null;
   const { survey, car, today, minDate } = info;
-  // код в адресе есть, но такого вагона нет — главная с подсказкой
-  if (code && !car) return <Home notFound={code} />;
+  // такого вагона нет — главная с подсказкой
+  if (!car) return <Home notFound={code} />;
   const setLang = (value) => setState((s) => ({ ...s, lang: value }));
 
   if (sent) {
@@ -172,11 +196,13 @@ export default function Form() {
   const send = async () => {
     setBusy(true);
     setFail("");
+    const sid = state.sid || newId();
+    if (!state.sid) setState((s) => ({ ...s, sid })); // попадёт в черновик: повтор позже — с тем же кодом
     try {
-      const response = await fetch("/opros/api/answers", {
+      const response = await request("/opros/api/answers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ car: state.code, lang, answers }),
+        body: JSON.stringify({ car: state.code, lang, answers, sid }),
       });
       if (!response.ok) throw new Error(response.status);
       localStorage.removeItem(DRAFT);
@@ -218,7 +244,7 @@ export default function Form() {
           <p className="error" role="alert">{fail && t[fail]}</p>
           <div className="nav">
             <button type="button" onClick={() => (step ? go(step - 1) : setLang(null))}>{t.back}</button>
-            <button type="submit" className="primary" disabled={busy}>{last ? t.send : t.next}</button>
+            <button type="submit" className="primary" disabled={busy}>{last ? (busy ? t.sending : t.send) : t.next}</button>
           </div>
         </form>
       </main>

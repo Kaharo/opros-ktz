@@ -96,3 +96,23 @@ tr.few td { color: var(--soft); }
   .product { display: none; }
   .hbar { grid-template-columns: minmax(0, 130px) minmax(0, 1fr) 42px; }
 }
+
+/* рассылка */
+.mail-list { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.mail-list textarea { font-weight: 500; font-size: 15px; }
+.mail-actions { flex-wrap: wrap; margin-top: 12px; }
+.mail-ok { color: #1e7d4f; font-weight: 700; font-size: 13px; }
+
+/* PDF через печать: только содержимое вкладки, без кнопок и фильтров */
+.print-only { display: none; }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; }
+  body::before, header, .tabs, .actions, .filters, .demo, .tooltip { display: none !important; }
+  .print-only { display: block; margin: 0; font-size: 11px; color: #51677a; }
+  main.wrap { max-width: none; padding: 0; }
+  .card { box-shadow: none !important; backdrop-filter: none !important; border: 1px solid #d9e4ea !important; break-inside: avoid; }
+  .table-scroll { overflow: visible !important; }
+  table { font-size: 10px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

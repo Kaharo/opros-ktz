@@ -23,7 +23,8 @@ BACKEND = Path(__file__).resolve().parent.parent
 PORT = 8765
 TODAY = datetime.now(timezone(timedelta(hours=5))).date().isoformat()
 GOOD = {"route": 0, "date": TODAY, "seat": "12"}
-CARS = json.loads((BACKEND / "cars.json").read_text(encoding="utf-8"))
+CAR_LIST = json.loads((BACKEND / "cars.json").read_text(encoding="utf-8"))
+CARS = [c["code"] for c in CAR_LIST]
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -67,7 +68,8 @@ class ApiTest(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         env = dict(os.environ, PORT=str(PORT), HOST="127.0.0.1",
                    DB_PATH=str(Path(cls.tmp.name) / "test.db"), RESULTS_PASSWORD="test-only", RESULTS_LOGIN="admin",
-                   TRUST_PROXY="1")
+                   TRUST_PROXY="1", CRON_SECRET="cron-test", RESEND_API_KEY="")
+        cls.env = env
         cls.log = Path(cls.tmp.name) / "server.log"
         with cls.log.open("wb") as log:
             cls.server = subprocess.Popen([sys.executable, str(BACKEND / "server.py")], env=env,
@@ -101,15 +103,79 @@ class ApiTest(unittest.TestCase):
     def test_unknown_car_code(self):
         # страница отдаётся (главная подскажет, что кода нет), анкета с таким кодом — нет
         for path in ("/opros/ZZZZ", "/ZZZZ"):
-            self.assertEqual(call(path)[0], 200, path)
+            self.assertEqual(call(path)[0], 200, path)  # главная с подсказкой «такого кода нет»
         self.assertIsNone(json.loads(call("/opros/api/survey?code=ZZZZ")[1])["car"])
         self.assertEqual(call("/opros/e9q3/x")[0], 404)
         self.assertEqual(call("/opros/api/answers", {"car": "ZZZZ", "lang": "ru", "answers": GOOD})[0], 400)
 
-    def test_answers_without_code(self):
-        """Вход с главной без таблички: анкета принимается, вагон не указан."""
-        self.assertEqual(call("/opros/api/answers", {"lang": "ru", "answers": GOOD})[0], 201)
-        self.assertEqual(call("/opros/api/answers", {"car": "", "lang": "ru", "answers": GOOD})[0], 201)
+    def test_answers_need_car_code(self):
+        """Без кода вагона анкета не принимается: на главной нет входа без кода."""
+        self.assertEqual(call("/opros/api/answers", {"lang": "ru", "answers": GOOD})[0], 400)
+        self.assertEqual(call("/opros/api/answers", {"car": "", "lang": "ru", "answers": GOOD})[0], 400)
+
+    def test_new_cars_have_number_and_type(self):
+        new = [c for c in CAR_LIST if c.get("number")]
+        self.assertEqual(len(new), 64)
+        self.assertEqual(len(CARS), len(set(CARS)))
+        cookie = log_in()[1]
+        info = json.loads(call("/api/results", cookie=cookie)[1])["carInfo"]
+        self.assertEqual(info["H5NK"], {"number": "18876", "type": "Купе"})
+        self.assertEqual(call("/opros/api/answers", {"car": "kfx5", "lang": "ru", "answers": GOOD})[0], 201)
+        csv = call("/results.csv?car=KFX5", cookie=cookie)[1].decode("utf-8-sig")
+        self.assertIn("26101", csv)
+        self.assertIn("Плацкарт", csv)
+
+    def test_resent_form_is_saved_once(self):
+        """Плохая связь: браузер повторяет ту же анкету — в базе она одна."""
+        body = {"car": "M888", "lang": "ru", "answers": GOOD, "sid": "retry-test-0001"}
+        for _ in range(3):
+            self.assertEqual(call("/opros/api/answers", body)[0], 201)
+        cookie = log_in()[1]
+        items = json.loads(call("/api/results?car=M888", cookie=cookie)[1])["items"]
+        self.assertEqual(len(items), 1)
+
+    def test_daily_report(self):
+        cookie = log_in()[1]
+        self.assertEqual(call("/api/settings", cookie=cookie)[0], 200)
+        self.assertEqual(call("/api/settings")[0], 401)
+        request = urllib.request.Request(f"http://127.0.0.1:{PORT}/api/settings", method="PUT",
+                                         data=json.dumps({"emails": "A@railways.kz, b@railways.kz\nне адрес"}).encode(),
+                                         headers={"Content-Type": "application/json", "Cookie": cookie})
+        with opener.open(request) as response:
+            self.assertEqual(json.loads(response.read())["emails"], ["a@railways.kz", "b@railways.kz"])
+        settings = json.loads(call("/api/settings", cookie=cookie)[1])
+        self.assertEqual(settings["emails"], ["a@railways.kz", "b@railways.kz"])
+        self.assertFalse(settings["mailReady"])
+        # без ключа почтового сервиса письмо не уходит и это видно
+        status, body = call("/api/report/send", {}, cookie=cookie)
+        self.assertEqual(status, 502)
+        self.assertIn("RESEND_API_KEY", body.decode())
+        # cron — только с секретом
+        self.assertEqual(call("/api/cron/daily-report")[0], 401)
+        request = urllib.request.Request(f"http://127.0.0.1:{PORT}/api/cron/daily-report",
+                                         headers={"Authorization": "Bearer cron-test"})
+        with opener.open(request) as response:
+            self.assertIn("RESEND_API_KEY", json.loads(response.read())["result"])
+        # текст сводки собирается из анкет за день
+        send({**GOOD, "toilet": 2, "comment": "Сводка <тест>"})
+        script = ("import sys; sys.path.insert(0, sys.argv[1]); import answers, report;"
+                  "subject, body = report.build(answers.today().isoformat()); print(subject); print(body)")
+        out = subprocess.run([sys.executable, "-c", script, str(BACKEND)], env=self.env,
+                             capture_output=True, text=True, check=True).stdout
+        self.assertIn("Голос пассажира: сводка за", out)
+        self.assertIn("Туалет: перебои или не работал", out)
+        self.assertIn("Сводка &lt;тест&gt;", out)  # текст пассажира экранирован
+
+    def test_zz_purge(self):
+        """Удаление тестовых ответов: только после входа и с фразой-подтверждением. Идёт последним."""
+        send(GOOD)
+        self.assertEqual(call("/api/results/purge", {"confirm": "УДАЛИТЬ ВСЕ ОТВЕТЫ"})[0], 401)
+        cookie = log_in()[1]
+        self.assertEqual(call("/api/results/purge", {"confirm": "да"}, cookie=cookie)[0], 400)
+        status, body = call("/api/results/purge", {"confirm": "УДАЛИТЬ ВСЕ ОТВЕТЫ"}, cookie=cookie)
+        self.assertEqual(status, 200)
+        self.assertGreater(json.loads(body)["deleted"], 0)
+        self.assertEqual(json.loads(call("/api/results", cookie=cookie)[1])["items"], [])
 
     def test_seat_as_number(self):
         self.assertEqual(send({**GOOD, "seat": 12})[0], 201)

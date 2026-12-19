@@ -8,7 +8,7 @@ import "./styles/base.css";
 // вход и аналитика грузятся отдельно: пассажиру в поезде их качать незачем
 const path = location.pathname;
 let Page = Form;
-if (path === "/") {
+if (path === "/" || /^\/opros\/?$/i.test(path)) {
   Page = Home;
 } else if (path === "/login") {
   Page = lazy(() => import("./login/Login.jsx"));

@@ -3,6 +3,7 @@ import logo from "../assets/logo-ktz.png";
 import LangSwitch from "../LangSwitch.jsx";
 import { UI_LANGS, useUiLang } from "../uiLang.js";
 import { Answers, Comments } from "./Lists.jsx";
+import Mail from "./Mail.jsx";
 import Matrix from "./Matrix.jsx";
 import Overview from "./Overview.jsx";
 import { MIN_ANSWERS, groupBy, metrics, question, shiftDay } from "./stats.js";
@@ -10,7 +11,7 @@ import { TEXT } from "./text.js";
 import Tooltip, { hideTip } from "./Tooltip.jsx";
 import "./results.css";
 
-const TABS = ["overview", "cars", "routes", "answers", "comments"];
+const TABS = ["overview", "cars", "routes", "answers", "comments", "mail"];
 const PERIODS = ["all", "1", "7", "30"];
 const NO_FILTERS = { from: "", to: "", route: "", car: "" };
 
@@ -100,13 +101,23 @@ export default function Results() {
   }
 
   const query = new URLSearchParams([...Object.entries(filters).filter(([, v]) => v), ["ui", ui]]);
-  const common = { items, survey, t, ui };
+  // у новых вагонов — инвентарный номер и тип: «18876 · H5NK»
+  const carName = (code) => {
+    const info = data.carInfo?.[code];
+    return info?.number ? `${info.number} · ${code}` : code;
+  };
+  const carOption = (code) => {
+    const info = data.carInfo?.[code];
+    return info?.number ? `${info.number} · ${t.carTypes[info.type] ?? info.type} · ${code}` : code;
+  };
+  const common = { items, survey, t, ui, carName };
 
   const view = () => {
+    if (tab === "mail") return <Mail t={t} />;
     if (!items.length) return <section className="card empty">{data.items.length ? t.emptyFiltered : t.emptyAll}</section>;
     if (tab === "cars") {
       const groups = [...groupBy(items, (i) => i.car || "-")]
-        .map(([key, list]) => ({ key, name: key === "-" ? t.noCode : key, items: list }));
+        .map(([key, list]) => ({ key, name: key === "-" ? t.noCode : carName(key), items: list }));
       return (
         <Matrix title={t.carsTitle} note={t.carsNote(groups.filter((g) => g.key !== "-").length, data.cars.length)}
                 first={t.car} groups={groups} sort={sort} onSort={setSort} t={t} ui={ui}
@@ -139,17 +150,20 @@ export default function Results() {
         <div className="title-row">
           <div>
             <h2>{t.tabs[tab]}</h2>
+            <p className="print-only">{t.product} · {t.printed(new Date().toLocaleString(t.locale))}</p>
             <p className="subtitle">
               {t.subtitle(t.forms(items.length), data.loadedAt.toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit" }))}
             </p>
           </div>
           <div className="actions">
             <button type="button" onClick={load}>{t.refresh}</button>
+            {/* PDF — через печать браузера: «Сохранить как PDF» */}
+            {tab !== "mail" && <button type="button" onClick={() => window.print()}>{t.pdf}</button>}
             <a className="button primary" href={"/results.csv?" + query}>{t.csv}</a>
           </div>
         </div>
         {failed && <p className="error">{t.loadFailed}</p>}
-        <section className="filters" aria-label={t.filters}>
+        {tab !== "mail" && <section className="filters" aria-label={t.filters}>
           <div className="periods" role="group" aria-label={t.periodLabel}>
             {PERIODS.map((id) => (
               <button key={id} type="button" aria-pressed={id === period} onClick={() => choosePeriod(id)}>{t.periods[id]}</button>
@@ -166,11 +180,11 @@ export default function Results() {
           <label>{t.car}
             <select value={filters.car} onChange={(e) => filter("car", e.target.value)}>
               <option value="">{t.allCars}</option>
-              {data.cars.map((c) => <option key={c} value={c}>{c}</option>)}
+              {data.cars.map((c) => <option key={c} value={c}>{carOption(c)}</option>)}
               <option value="-">{t.noCode}</option>
             </select>
           </label>
-        </section>
+        </section>}
         {view()}
       </main>
       <Tooltip />

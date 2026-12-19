@@ -5,6 +5,7 @@
 
 Анкета — /<код вагона> и /opros/<код вагона>. Результаты — /results, после входа.
 """
+import hmac
 import json
 import mimetypes
 import os
@@ -24,6 +25,8 @@ from fastapi.staticfiles import StaticFiles
 # на Vercel модуль грузится как backend.server: соседние файлы должны импортироваться напрямую
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import answers  # noqa: E402
+import report  # noqa: E402
+import store  # noqa: E402
 from auth import SESSION_TTL, Sessions  # noqa: E402
 
 DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
@@ -119,7 +122,7 @@ async def post_answers(request: Request):
         car, lang, result = answers.validate(payload)
     except (ValueError, TypeError) as error:
         raise HTTPException(400, str(error)) from None
-    await run_in_threadpool(answers.save, car, lang, result)
+    await run_in_threadpool(answers.save, car, lang, result, answers.submission_id(payload))
     return {"ok": True}
 
 
@@ -153,8 +156,62 @@ async def log_out(request: Request):
 @app.get("/api/results")
 def get_results(request: Request):
     require_login(request)
-    return {"survey": answers.SURVEY, "cars": answers.CARS, "items": answers.load(request.query_params),
-            "demo": DEMO_DATA, "today": answers.today().isoformat()}
+    return {"survey": answers.SURVEY, "cars": answers.CARS, "carInfo": answers.CAR_INFO,
+            "items": answers.load(request.query_params), "demo": DEMO_DATA, "today": answers.today().isoformat()}
+
+
+PURGE_PHRASE = "УДАЛИТЬ ВСЕ ОТВЕТЫ"
+
+
+@app.post("/api/results/purge")
+async def purge_results(request: Request):
+    """Удалить все анкеты (тестовые перед запуском). Нужна фраза-подтверждение."""
+    require_login(request)
+    payload = await read_json(request)
+    if payload.get("confirm") != PURGE_PHRASE:
+        raise HTTPException(400, f"нужно подтверждение: {PURGE_PHRASE}")
+    return {"deleted": await run_in_threadpool(answers.purge)}
+
+
+# ---------- ежедневная сводка ----------
+
+@app.get("/api/settings")
+def get_settings(request: Request):
+    require_login(request)
+    return {"emails": report.emails(), "mailReady": bool(report.API_KEY), "sender": report.SENDER}
+
+
+@app.put("/api/settings")
+async def put_settings(request: Request):
+    require_login(request)
+    payload = await read_json(request)
+    try:
+        found = report.parse_emails(payload.get("emails") if isinstance(payload.get("emails"), str) else "")
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from None
+    await run_in_threadpool(store.set_setting, "report_emails", json.dumps(found))
+    return {"emails": found}
+
+
+@app.post("/api/report/send")
+async def send_report_now(request: Request):
+    """Отправить сводку за сегодня сейчас — проверить, что почта доходит."""
+    require_login(request)
+    await read_json(request)
+    subject, body = await run_in_threadpool(report.build, answers.today().isoformat())
+    error = await run_in_threadpool(report.send, report.emails(), "[Проверка] " + subject, body)
+    if error:
+        raise HTTPException(502, error)
+    return {"ok": True}
+
+
+@app.get("/api/cron/daily-report")
+def cron_daily_report(request: Request):
+    """Вызывает Vercel Cron каждый вечер (vercel.json). Без секрета CRON_SECRET — отказ."""
+    secret = os.environ.get("CRON_SECRET", "")
+    if not secret or not hmac.compare_digest(request.headers.get("authorization", ""), f"Bearer {secret}"):
+        raise HTTPException(401, "нет доступа")
+    return {"result": report.daily(answers.today().isoformat())}
 
 
 @app.get("/results.csv")

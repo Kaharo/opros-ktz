@@ -57,7 +57,13 @@ export default function Home({ notFound = "" }) {
           <p className="error" role="alert">{error && t[error]}</p>
         </form>
 
-        <a className="nocode" href="/opros">{t.nocode}</a>
+        <ol className="how">
+          <li>{t.howQr}</li>
+          <li>{t.howCode}</li>
+          <li>{t.howConductor}</li>
+        </ol>
+
+        <a className="site" href={KTZ_SITE} target="_blank" rel="noopener">{t.site} — railways.kz</a>
       </section>
       <footer>© 2026 АО «НК «ҚТЖ»</footer>
     </main>

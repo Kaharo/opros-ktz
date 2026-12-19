@@ -16,11 +16,19 @@ MAX_TRIP_AGE_DAYS = 60
 LANGS = ("kk", "ru", "en")
 
 SURVEY = json.loads((ROOT / "survey.json").read_text(encoding="utf-8"))
-CARS = json.loads((ROOT / "cars.json").read_text(encoding="utf-8"))
+# вагоны: код с таблички; у новых ещё инвентарный номер и тип (купе, плацкарт, штабной)
+CAR_LIST = json.loads((ROOT / "cars.json").read_text(encoding="utf-8"))
+CARS = [c["code"] for c in CAR_LIST]
+CAR_SET = set(CARS)
+CAR_INFO = {c["code"]: {k: c[k] for k in ("number", "type") if c.get(k)} for c in CAR_LIST}
 QUESTIONS = [q for s in SURVEY["sections"] for q in s["questions"]]
 
 # заголовки выгрузки на языке панели
-CSV_HEAD = {"kk": ["№", "Алынды (Астана)", "Вагон", "Тіл"], "ru": ["№", "Получен (Астана)", "Вагон", "Язык"], "en": ["#", "Received (Astana)", "Car", "Language"]}
+CSV_HEAD = {
+    "kk": ["№", "Алынды (Астана)", "Вагон коды", "Инвентарлық нөмір", "Вагон түрі", "Тіл"],
+    "ru": ["№", "Получен (Астана)", "Код вагона", "Инв. номер", "Тип вагона", "Язык"],
+    "en": ["#", "Received (Astana)", "Car code", "Inventory no.", "Car type", "Language"],
+}
 OTHER = {"kk": "Басқа", "ru": "Другое", "en": "Other"}
 
 
@@ -30,7 +38,7 @@ def today():
 
 def car_code(raw):
     code = (raw or "").strip().upper()
-    return code if code in CARS else None
+    return code if code in CAR_SET else None
 
 
 def clean_text(value, limit=MAX_TEXT):
@@ -90,21 +98,41 @@ def validate(payload):
         if q["required"] and key not in result:
             raise ValueError(f"{key}: обязательный вопрос")
 
-    # без кода (вход с главной) — вагон не указан; неизвестный код не принимаем
-    raw_car = payload.get("car") or ""
-    if not isinstance(raw_car, str):
-        raise ValueError("неверный код вагона")
-    car = car_code(raw_car)
-    if raw_car.strip() and not car:
+    # анкета принимается только с настоящим кодом вагона
+    raw_car = payload.get("car")
+    car = car_code(raw_car) if isinstance(raw_car, str) else None
+    if not car:
         raise ValueError("неизвестный код вагона")
     return car, lang, result
 
 
-def save(car, lang, answers):
+def submission_id(payload):
+    """Код отправки от браузера: повтор той же анкеты после обрыва связи не создаёт дубль."""
+    sid = payload.get("sid")
+    return sid if isinstance(sid, str) and re.fullmatch(r"[A-Za-z0-9-]{8,64}", sid) else None
+
+
+def now_text():
+    return datetime.now(ALMATY).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def save(car, lang, answers, sid=None):
     store.run(
-        "INSERT INTO answers (created_at, car, lang, data) VALUES (?, ?, ?, ?)",
-        (datetime.now(ALMATY).strftime("%Y-%m-%d %H:%M:%S"), car, lang, json.dumps(answers, ensure_ascii=False)),
+        "INSERT INTO answers (created_at, car, lang, data, sid) VALUES (?, ?, ?, ?, ?) ON CONFLICT (sid) DO NOTHING",
+        (now_text(), car, lang, json.dumps(answers, ensure_ascii=False), sid),
     )
+
+
+def purge():
+    """Удалить все анкеты (перед запуском — тестовые). Возвращает число удалённых."""
+    return store.run("DELETE FROM answers")
+
+
+def received_on(day):
+    """Анкеты, полученные в этот день (по времени Астаны)."""
+    rows = store.run("SELECT id, created_at, car, lang, data FROM answers WHERE created_at LIKE ? ORDER BY id",
+                     (day + "%",), fetch=True)
+    return [{"id": r[0], "created_at": r[1], "car": r[2], "lang": r[3], "answers": json.loads(r[4])} for r in rows]
 
 
 def load(filters):
@@ -143,7 +171,8 @@ def to_csv(items, ui="ru"):
     writer = csv.writer(out, delimiter=";")
     writer.writerow(CSV_HEAD[ui] + [q["title"][ui] for q in QUESTIONS])
     for item in items:
-        row = [item["id"], item["created_at"], item["car"] or "", item["lang"]]
+        info = CAR_INFO.get(item["car"] or "", {})
+        row = [item["id"], item["created_at"], item["car"] or "", info.get("number", ""), info.get("type", ""), item["lang"]]
         for q in QUESTIONS:
             value = item["answers"].get(q["key"])
             extra = item["answers"].get(q["key"] + "_other", "")

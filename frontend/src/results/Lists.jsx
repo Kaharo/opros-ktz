@@ -31,7 +31,7 @@ export function Answers({ items, survey, t, ui }) {
   );
 }
 
-export function Comments({ items, survey, t, ui }) {
+export function Comments({ items, survey, t, ui, carName }) {
   const all = questions(survey);
   const overall = question(survey, "overall").options;
   const routes = question(survey, "route").options;
@@ -52,7 +52,7 @@ export function Comments({ items, survey, t, ui }) {
               <span className="chip" style={{ "--dot": OVERALL_COLORS[item.answers.overall] }}>
                 {overall[item.answers.overall]?.[ui] ?? t.noRating}
               </span>
-              <span>{t.carChip(item.car)}</span>
+              <span>{t.carChip(item.car && carName(item.car))}</span>
               <span>{routes[item.answers.route]?.[ui] ?? "—"}</span>
               <span>{t.trip(dayText(item.answers.date))}</span>
               {about && <span>{t.about(about)}</span>}
