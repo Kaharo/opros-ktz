@@ -46,11 +46,13 @@ def _prepare(connection):
     """Создать таблицы один раз. Много экземпляров сервера стартуют разом (Vercel),
     поэтому в Postgres — под общей блокировкой, иначе одновременный CREATE падает."""
     if PG:
-        connection.execute("SELECT pg_advisory_lock(7301)")
-        try:
+        # блокировка на транзакцию: пул Neon (pgbouncer) отдаёт каждый запрос любому соединению,
+        # поэтому блокировка «на соединение» там не снимается; эта снимается при COMMIT сама.
+        # lock_timeout — чтобы запрос не ждал вечно, если что-то пойдёт не так
+        with connection.transaction():
+            connection.execute("SET LOCAL lock_timeout = '10s'")
+            connection.execute("SELECT pg_advisory_xact_lock(7302)")
             _create(connection)
-        finally:
-            connection.execute("SELECT pg_advisory_unlock(7301)")
     else:
         _create(connection)
 
