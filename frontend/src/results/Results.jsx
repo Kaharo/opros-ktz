@@ -159,7 +159,7 @@ export default function Results() {
             <button type="button" onClick={load}>{t.refresh}</button>
             {/* PDF — через печать браузера: «Сохранить как PDF» */}
             {tab !== "mail" && <button type="button" onClick={() => window.print()}>{t.pdf}</button>}
-            <a className="button primary" href={"/results.csv?" + query}>{t.csv}</a>
+            {tab !== "mail" && <a className="button primary" href={"/results.csv?" + query}>{t.csv}</a>}
           </div>
         </div>
         {failed && <p className="error">{t.loadFailed}</p>}

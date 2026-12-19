@@ -4,8 +4,10 @@ import LangSwitch from "../LangSwitch.jsx";
 import { UI_LANGS, useUiLang } from "../uiLang.js";
 import { TEXT } from "./text.js";
 
-/* Главная: что это за анкета, ввод кода с таблички и вход без кода.
-   notFound — пассажир пришёл по адресу с кодом, которого нет. */
+const KTZ_SITE = "https://railways.kz";
+
+/* Главная: что за анкета и как её открыть (QR, код с таблички, проводник), ссылка на сайт КТЖ.
+   Сюда попадают по адресу без кода и с кодом, которого нет (notFound). */
 export default function Home({ notFound = "" }) {
   const [ui, setUi] = useUiLang();
   const t = TEXT[ui];
