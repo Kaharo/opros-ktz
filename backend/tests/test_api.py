@@ -204,7 +204,9 @@ class ApiTest(unittest.TestCase):
         sources = [frontend / "index.html", frontend / "dist" / "index.html",
                    *(f for f in (frontend / "src").rglob("*") if f.suffix in (".js", ".jsx", ".css"))]
         for file in sources:
-            self.assertNotRegex(file.read_text(encoding="utf-8"), r"https?://", file.name)
+            # единственный внешний адрес — ссылка на сайт КТЖ на главной: переход по клику, без загрузки
+            text = file.read_text(encoding="utf-8").replace('"https://railways.kz"', "")
+            self.assertNotRegex(text, r"https?://", file.name)
         call("/opros/e9q3")
         self.assertIn("default-src 'self'", call.headers["Content-Security-Policy"])
         # документация FastAPI тянет чужие файлы; /docs похож на код вагона и получает главную
