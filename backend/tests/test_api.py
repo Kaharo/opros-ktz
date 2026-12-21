@@ -114,16 +114,21 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(call("/opros/api/answers", {"car": "", "lang": "ru", "answers": GOOD})[0], 400)
 
     def test_new_cars_have_number_and_type(self):
-        new = [c for c in CAR_LIST if c.get("number")]
-        self.assertEqual(len(new), 64)
+        self.assertEqual(len([c for c in CAR_LIST if c.get("type")]), 64)  # файл от 19.12
+        self.assertEqual(len([c for c in CAR_LIST if c.get("number")]), 68)  # + 4 номера из предложений 20.12
         self.assertEqual(len(CARS), len(set(CARS)))
         cookie = log_in()[1]
         info = json.loads(call("/api/results", cookie=cookie)[1])["carInfo"]
-        self.assertEqual(info["H5NK"], {"number": "18876", "type": "Купе"})
+        self.assertEqual(info["H5NK"], {"number": "18876", "type": "Купе", "group": "kupe"})
+        self.assertEqual(info["JXU8"], {"number": "18643"})
+        self.assertEqual(info["KFX5"]["group"], "platz")
         self.assertEqual(call("/opros/api/answers", {"car": "kfx5", "lang": "ru", "answers": GOOD})[0], 201)
         csv = call("/results.csv?car=KFX5", cookie=cookie)[1].decode("utf-8-sig")
         self.assertIn("26101", csv)
         self.assertIn("Плацкарт", csv)
+        # фильтр по группе: плацкарт KFX5 есть, в купе его нет
+        self.assertIn("KFX5", call("/results.csv?group=platz", cookie=cookie)[1].decode("utf-8-sig"))
+        self.assertNotIn("KFX5", call("/results.csv?group=kupe", cookie=cookie)[1].decode("utf-8-sig"))
 
     def test_resent_form_is_saved_once(self):
         """Плохая связь: браузер повторяет ту же анкету — в базе она одна."""

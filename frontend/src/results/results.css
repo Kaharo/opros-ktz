@@ -79,8 +79,14 @@ th:first-child, td:first-child { text-align: left; }
 td { padding: 7px 6px; text-align: center; font-variant-numeric: tabular-nums; border-radius: 4px; }
 td button { min-height: 0; padding: 0; font-size: 12px; background: none; border: 0; }
 td.total { font-size: 13px; font-weight: 800; }
-tr.few td { color: var(--soft); }
-.scale { display: flex; align-items: center; gap: 2px; margin-top: 10px; font-size: 11px; color: var(--soft); }
+tr.few td { color: var(--soft); background: #f1f4f6; }
+/* подтверждённая проблема: рамка внутри ячейки, видна и на светлой, и на тёмной заливке */
+td.confirmed { box-shadow: inset 0 0 0 2.5px var(--critical); font-weight: 800; }
+td.group { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.confirmed-key { display: inline-flex; align-items: center; gap: 6px; margin-left: 14px; }
+.confirmed-key::before { content: ""; width: 18px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 2px var(--critical); }
+.groups { display: inline-flex; }
+.scale { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 10px; font-size: 11px; color: var(--soft); }
 .scale i { width: 22px; height: 10px; border-radius: 2px; }
 
 .feed { display: grid; gap: 10px; }
@@ -115,4 +121,36 @@ tr.few td { color: var(--soft); }
   .table-scroll { overflow: visible !important; }
   table { font-size: 10px; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* кнопка PDF и выбор варианта отчёта */
+.pdf { position: relative; }
+.pdf-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; gap: 6px; width: 260px; padding: 10px;
+  background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgb(23 50 77 / 18%);
+}
+.pdf-menu button { width: 100%; text-align: left; }
+.pdf-menu small { font-size: 11px; color: var(--soft); line-height: 1.35; }
+.kpi .info { margin-left: 6px; font-size: 12px; color: var(--soft); }
+.kpi[data-tip], .kpi[tabindex] { cursor: help; }
+.muted-note { margin: 18px 0; font-size: 13px; color: var(--soft); }
+/* темы комментариев */
+.topics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.topics button { min-height: 32px; padding: 4px 12px; font-size: 13px; border-radius: 999px; }
+.topics button[aria-pressed=true] { background: var(--primary); color: #fff; border-color: var(--primary); }
+/* весь отчёт: разделы подряд */
+.report-filters { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.report-part + .report-part { margin-top: 28px; }
+.report-part > h2 { margin: 0 0 10px; }
+table.matrix td:first-child, table.matrix th:first-child { white-space: nowrap; }
+@media print {
+  .report-part + .report-part { break-before: page; margin-top: 0; }
+  .report-part > h2 { break-after: avoid; }
+  /* большие таблицы и списки могут переходить на следующую страницу, строки — нет */
+  .card:has(table.matrix), .card:has(.feed), .grid-2:has(.hbar) .card { break-inside: auto !important; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  details { display: none !important; }
+  .pdf-menu, .topics { display: none !important; }
+  .feed .quote { break-inside: avoid; }
 }

@@ -1,4 +1,5 @@
 /* Вкладки «Ответы» и «Комментарии». */
+import { useState } from "react";
 import { Card } from "./parts.jsx";
 import { OVERALL_COLORS, dayText, percent, question, questions } from "./stats.js";
 import { tipProps } from "./Tooltip.jsx";
@@ -31,7 +32,23 @@ export function Answers({ items, survey, t, ui }) {
   );
 }
 
+/* Темы комментариев — по ключевым словам на трёх языках (начало слова, регистр не важен).
+   Комментарий может относиться к нескольким темам. */
+const W = "(?<![\\p{L}])"; // начало слова
+const topic = (...stems) => new RegExp(stems.map((x) => W + x).join("|"), "iu");
+export const TOPICS = [
+  { id: "wifi", match: topic("wi-?fi", "вай-?фай", "вайфа", "интернет", "сеть", "желі", "связ", "байланыс", "internet") },
+  { id: "temp", match: topic("жар", "душн", "холод", "мерз", "замерз", "прохлад", "температур", "кондиц", "отоплен", "печк",
+                             "ыстық", "ыссы", "суық", "салқын", "тоң", "hot", "cold", "heat", "warm", "air ?con") },
+  { id: "toilet", match: topic("туалет", "дәретхан", "унитаз", "вод", "кипят", "умывал", "раковин", "кран", "су(?![\\p{L}])", "сусыз",
+                               "қайнаған", "toilet", "water", "sink") },
+  { id: "space", match: topic("тесн", "тесно", "узк", "мало мест", "места мало", "багаж", "полк", "тар(?![\\p{L}])", "тарлық", "орын жоқ",
+                               "cramped", "space", "luggage", "narrow") },
+  { id: "thanks", match: topic("спасиб", "благодар", "рахмет", "алғыс", "молод", "thank", "great job") },
+];
+
 export function Comments({ items, survey, t, ui, carName }) {
+  const [only, setOnly] = useState("");
   const all = questions(survey);
   const overall = question(survey, "overall").options;
   const routes = question(survey, "route").options;
@@ -42,10 +59,21 @@ export function Comments({ items, survey, t, ui, carName }) {
       if (text) quotes.push({ key: `${item.id}-${q.key}`, item, text, about: q.type === "text" ? "" : q.title[ui] });
     }
   }
+  const counts = Object.fromEntries(TOPICS.map((x) => [x.id, quotes.filter((q) => x.match.test(q.text)).length]));
+  const chosen = TOPICS.find((x) => x.id === only);
+  const shown = chosen ? quotes.filter((q) => chosen.match.test(q.text)) : quotes;
   return (
-    <Card title={t.comments} note={quotes.length > 200 ? t.lastShown(200, quotes.length) : t.total(quotes.length)}>
+    <Card title={t.comments} note={shown.length > 200 ? t.lastShown(200, shown.length) : t.total(shown.length)}>
+      <div className="topics" role="group" aria-label={t.topicLabel}>
+        <button type="button" aria-pressed={!only} onClick={() => setOnly("")}>{t.topicAll} · {quotes.length}</button>
+        {TOPICS.map((x) => (
+          <button key={x.id} type="button" aria-pressed={only === x.id} onClick={() => setOnly(x.id)}>
+            {t.topics[x.id]} · {counts[x.id]}
+          </button>
+        ))}
+      </div>
       <div className="feed">
-        {quotes.slice(0, 200).map(({ key, item, text, about }) => (
+        {shown.slice(0, 200).map(({ key, item, text, about }) => (
           <article key={key} className="quote">
             <p>{text}</p>
             <small>

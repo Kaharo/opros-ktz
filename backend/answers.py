@@ -21,14 +21,20 @@ CAR_LIST = json.loads((ROOT / "cars.json").read_text(encoding="utf-8"))
 CARS = [c["code"] for c in CAR_LIST]
 CAR_SET = set(CARS)
 CAR_INFO = {c["code"]: {k: c[k] for k in ("number", "type") if c.get(k)} for c in CAR_LIST}
+# группа для сравнения: штабной вагон относится к купе; без типа — группа неизвестна
+GROUPS = {"Купе": "kupe", "Штабной": "kupe", "Плацкарт": "platz"}
+for _info in CAR_INFO.values():
+    if _info.get("type") in GROUPS:
+        _info["group"] = GROUPS[_info["type"]]
 QUESTIONS = [q for s in SURVEY["sections"] for q in s["questions"]]
 
 # заголовки выгрузки на языке панели
 CSV_HEAD = {
-    "kk": ["№", "Алынды (Астана)", "Вагон коды", "Инвентарлық нөмір", "Вагон түрі", "Тіл"],
-    "ru": ["№", "Получен (Астана)", "Код вагона", "Инв. номер", "Тип вагона", "Язык"],
-    "en": ["#", "Received (Astana)", "Car code", "Inventory no.", "Car type", "Language"],
+    "kk": ["№", "Алынды (Астана)", "Вагон коды", "Инвентарлық нөмір", "Вагон түрі", "Тіл", "Сапар бағыты (түзетілген)", "Сапар күні (түзетілген)"],
+    "ru": ["№", "Получен (Астана)", "Код вагона", "Инв. номер", "Тип вагона", "Язык", "Маршрут поездки (уточнён)", "Дата поездки (уточнена)"],
+    "en": ["#", "Received (Astana)", "Car code", "Inventory no.", "Car type", "Language", "Trip route (corrected)", "Trip date (corrected)"],
 }
+TRIP_WINDOW = timedelta(hours=6)
 OTHER = {"kk": "Басқа", "ru": "Другое", "en": "Other"}
 
 
@@ -135,17 +141,60 @@ def received_on(day):
     return [{"id": r[0], "created_at": r[1], "car": r[2], "lang": r[3], "answers": json.loads(r[4])} for r in rows]
 
 
+def _reverse_routes():
+    """Маршрут → обратный ему: «Нурлы жол — Семей» ↔ «Семей — Нурлы жол»."""
+    names = [" — ".join(o["ru"].split(" — ")) for o in SURVEY["sections"][0]["questions"][0]["options"]]
+    flipped = [" — ".join(reversed(n.split(" — "))) for n in names]
+    return {i: names.index(f) for i, f in enumerate(flipped) if f in names}
+
+
+REVERSE = _reverse_routes()
+
+
+def assign_trips(items):
+    """Отнести ответ к фактической поездке вагона (предложения к панели, 20.12.2026, п. 5).
+
+    Пассажиры иногда пишут дату прибытия вместо даты отправления или выбирают обратное
+    направление. Соседи ответа — анкеты того же вагона, полученные в пределах 6 часов.
+    Если у соседей нет такой же поездки (маршрут и дата), а самая частая их поездка —
+      · тот же маршрут на день раньше (дата прибытия вместо отправления), или
+      · обратный маршрут (дата ±1 день),
+    ответ относится к ней. В базе ничего не меняется: исходные значения — в item["orig"].
+    """
+    by_car = {}
+    for item in items:
+        if item["car"] and "route" in item["answers"] and item["answers"].get("date"):
+            by_car.setdefault(item["car"], []).append(item)
+    for group in by_car.values():
+        times = [datetime.strptime(i["created_at"], "%Y-%m-%d %H:%M:%S") for i in group]
+        trips = [(i["answers"]["route"], i["answers"]["date"]) for i in group]
+        for k, item in enumerate(group):
+            near = [trips[j] for j in range(len(group)) if j != k and abs(times[j] - times[k]) <= TRIP_WINDOW]
+            if not near or trips[k] in near:
+                continue
+            best = max(set(near), key=lambda trip: (near.count(trip), trip[1]))
+            route, day = trips[k]
+            earlier = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+            near_days = {earlier, day, (date.fromisoformat(day) + timedelta(days=1)).isoformat()}
+            if best == (route, earlier) or (REVERSE.get(route) == best[0] and best[1] in near_days):
+                item["orig"] = {"route": route, "date": day}
+                item["answers"] = {**item["answers"], "route": best[0], "date": best[1]}
+    return items
+
+
 def load(filters):
     rows = store.run("SELECT id, created_at, car, lang, data FROM answers ORDER BY id DESC", fetch=True)
-    items = [
+    items = assign_trips([
         {"id": r[0], "created_at": r[1], "car": r[2], "lang": r[3], "answers": json.loads(r[4])}
         for r in rows
-    ]
+    ])
+    group = filters.get("group")  # купе / плацкарт
     car, route, day = filters.get("car"), filters.get("route"), filters.get("date")
     first, last = filters.get("from"), filters.get("to")  # период по дате поездки
     return [
         i for i in items
-        if (not car or (i["car"] or "-") == car)
+        if (not group or CAR_INFO.get(i["car"] or "", {}).get("group") == group)
+        and (not car or (i["car"] or "-") == car)
         and (not route or str(i["answers"].get("route")) == route)
         and (not day or i["answers"].get("date") == day)
         and (not first or i["answers"].get("date", "") >= first)
@@ -172,9 +221,13 @@ def to_csv(items, ui="ru"):
     writer.writerow(CSV_HEAD[ui] + [q["title"][ui] for q in QUESTIONS])
     for item in items:
         info = CAR_INFO.get(item["car"] or "", {})
-        row = [item["id"], item["created_at"], item["car"] or "", info.get("number", ""), info.get("type", ""), item["lang"]]
+        trip = item["answers"]
+        routes = QUESTIONS[0]["options"]
+        row = [item["id"], item["created_at"], item["car"] or "", info.get("number", ""), info.get("type", ""), item["lang"],
+               routes[trip["route"]][ui] if "orig" in item else "", trip["date"] if "orig" in item else ""]
+        source = {**item["answers"], **item.get("orig", {})}  # в столбцах вопросов — как ответил пассажир
         for q in QUESTIONS:
-            value = item["answers"].get(q["key"])
+            value = source.get(q["key"])
             extra = item["answers"].get(q["key"] + "_other", "")
             if value is None:
                 row.append("")

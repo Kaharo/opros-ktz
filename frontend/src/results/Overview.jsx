@@ -1,11 +1,11 @@
 import { ColumnChart, TrendChart } from "./charts.jsx";
 import { Card, Swatch } from "./parts.jsx";
 import {
-  OVERALL_COLORS, PROBLEMS, TREND, dayText, daysOf, groupBy, metrics, percent, question, share, show,
+  MIN_DAY, OVERALL_COLORS, PROBLEMS, TREND_COLORS, dayText, daysOf, groupBy, metrics, percent, question, share, show,
 } from "./stats.js";
 import { tipProps } from "./Tooltip.jsx";
 
-function Kpi({ label, value, suffix, now, before, unit, higherIsBetter, t, ui, period }) {
+function Kpi({ label, value, suffix, now, before, unit, higherIsBetter, t, ui, period, tip }) {
   let delta = null;
   if (now !== null && before !== null && before !== undefined) {
     const diff = Math.round((now - before) * 10) / 10;
@@ -14,8 +14,8 @@ function Kpi({ label, value, suffix, now, before, unit, higherIsBetter, t, ui, p
     delta = <div className={"delta" + tone}>{diff > 0 ? "▲ +" : diff < 0 ? "▼ " : ""}{number}{unit} {t.versus(period)}</div>;
   }
   return (
-    <section className="card kpi">
-      <div className="label">{label}</div>
+    <section className="card kpi" {...(tip ? tipProps(tip) : {})}>
+      <div className="label">{label}{tip && <span className="info" aria-hidden="true">ⓘ</span>}</div>
       <div className="value">{value}{suffix && <small>{suffix}</small>}</div>
       {delta}
     </section>
@@ -66,25 +66,34 @@ export default function Overview({ items, before, survey, filters, period, t, ui
 
   const dates = daysOf(items, filters.from, filters.to);
   const byDay = groupBy(items, (i) => i.answers.date);
-  const series = TREND.map(([id, color]) => {
-    const problem = PROBLEMS.find((p) => p.id === id);
-    return { label: problem.label[ui], color, values: dates.map((d) => share(byDay.get(d) || [], problem).pct) };
-  });
   const counts = dates.map((d) => (byDay.get(d) || []).length);
+  // три самые частые проблемы за период; день, где меньше MIN_DAY анкет, — пропуск в линии
+  const top = [...problems].sort((a, b) => b.bad - a.bad).filter((p) => p.bad).slice(0, 3);
+  const series = top.map(({ id }, n) => {
+    const problem = PROBLEMS.find((p) => p.id === id); // в problems поле bad уже заменено числом
+    return {
+      label: problem.label[ui], color: TREND_COLORS[n],
+      values: dates.map((d, i) => (counts[i] < MIN_DAY ? null : share(byDay.get(d) || [], problem).pct)),
+    };
+  });
+  const shownDays = counts.filter((c) => c >= MIN_DAY).length;
+  const anyTip = t.anyTip + "\n" + PROBLEMS.map((p) => "• " + p.label[ui]).join("\n");
 
   return (
     <div className="stack">
       <Summary problems={problems} t={t} ui={ui} />
       <div className="kpis">
         <Kpi {...kpi} label={t.kpiCount} value={now.count} now={now.count} before={before?.count} unit="" />
-        <Kpi {...kpi} label={t.kpiAny} value={show(now.any)} now={now.any} before={before?.any} unit={t.points} higherIsBetter={false} />
+        <Kpi {...kpi} label={t.kpiAny} value={show(now.any)} now={now.any} before={before?.any} unit={t.points} higherIsBetter={false} tip={anyTip} />
         <Kpi {...kpi} label={t.kpiGood} value={show(now.good)} now={now.good} before={before?.good} unit={t.points} higherIsBetter />
         <Kpi {...kpi} label={t.kpiConductor} value={rating} suffix={t.outOf5} now={now.conductor} before={before?.conductor} unit="" higherIsBetter />
       </div>
       <div className="grid-2 even">
-        <Card title={t.trend} note={t.trendNote}>
+        <Card title={t.trend} note={t.trendNote(MIN_DAY)}>
           <div className="legend">{series.map((s) => <span key={s.color}><Swatch color={`var(${s.color})`} />{s.label}</span>)}</div>
-          {dates.length > 0 && <TrendChart days={dates} series={series} />}
+          {shownDays > 0 && series.length > 0
+            ? <TrendChart days={dates} series={series} />
+            : <p className="muted-note">{t.trendEmpty(MIN_DAY)}</p>}
           <details>
             <summary>{t.asTable}</summary>
             <div className="table-scroll">

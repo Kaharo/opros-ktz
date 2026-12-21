@@ -12,11 +12,17 @@ export const PROBLEMS = [
   { id: "equip", q: "equip", bad: [1], base: [0, 1], label: { kk: "Ақаулы жабдық", ru: "Неисправное оборудование", en: "Faulty equipment" }, short: { kk: "Жабдық", ru: "Техника", en: "Equipment" } },
   { id: "conductor", q: "conductor", bad: [0, 1], base: [0, 1, 2, 3, 4], label: { kk: "Жолсерікке төмен баға", ru: "Низкая оценка проводника", en: "Low attendant rating" }, short: { kk: "Жолсерік", ru: "Проводник", en: "Attendant" } },
 ];
-// три линии динамики: цвет закреплён за проблемой и не меняется от фильтров
-export const TREND = [["cold", "--series-1"], ["toilet", "--series-2"], ["dirty", "--series-3"]];
+// линии динамики — три самые частые проблемы за выбранный период, цвета по месту
+export const TREND_COLORS = ["--series-1", "--series-2", "--series-3"];
 export const OVERALL_COLORS = ["var(--good)", "var(--warning)", "var(--critical)"];
 export const HEAT = ["#f2f9fc", "#d9eff7", "#b4dfef", "#86cbe5", "#4fb4d7", "#0f7fa9", "#0a5a7d"];
 export const MIN_ANSWERS = 5; // меньше — доли по вагону ничего не говорят
+// подтверждённая проблема: сообщили не меньше 2 пассажиров и не меньше 30% ответивших
+export const CONFIRM = { people: 2, pct: 30 };
+export const confirmed = (cell) => cell.bad >= CONFIRM.people && cell.pct >= CONFIRM.pct;
+export const MIN_DAY = 10; // день с меньшим числом анкет на графике динамики не показываем
+// группа вагона: штабной относится к купе
+export const groupOf = (carInfo, code) => carInfo?.[code]?.group ?? null;
 
 export const percent = (part, total) => (total ? Math.round((100 * part) / total) : null);
 export const show = (value) => (value === null ? "—" : value + "%");
